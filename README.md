@@ -16,7 +16,7 @@ EMS must use its **own Supabase project**. Do not paste the LSPD project's URL o
 1. Create a new Supabase project for EMS.
 2. Run all of `supabase-schema.sql` in that project's SQL Editor.
 3. Run `supabase-access-approval.sql` after the schema.
-4. Run `seed-ems-sections.sql` to create the 12 EMS starter headings. The management panel also attempts this automatically when an authorized EMS manager signs in.
+4. The schema creates the four EMS departments and the 12 blank EMS draft headings automatically. `seed-ems-sections.sql` is only a backup if you need to restore missing headings.
 5. Add the new EMS project's URL and anon/publishable key to `supabase-config.js`.
 6. Enable GitHub Pages for the `main` branch, root folder.
 7. Create your EMS account through the management login, then use the one-time bootstrap SQL comment at the bottom of `supabase-access-approval.sql` to make your account Super Owner.

@@ -22,3 +22,9 @@ EMS must use its **own Supabase project**. Do not paste the LSPD project's URL o
 7. Create your EMS account through the management login, then use the one-time bootstrap SQL comment at the bottom of `supabase-access-approval.sql` to make your account Super Owner.
 
 The 12 EMS headings are created as blank, unpublished drafts so no policy wording is invented. FTO, SWAT Medics, and Air 1 are intentionally left empty until their sections are prepared. Publish EMS sections through the management panel only after their wording is ready.
+
+## Publish the complete standard EMS handbook
+
+The original 12-section EMS handbook is stored in `publish-ems-handbook.sql`. After running `supabase-schema.sql` in the EMS Supabase project, open this publishing script in the Supabase SQL Editor and run the entire file. It updates and publishes only the 12 rows belonging to the `ems` department. It does not add content to FTO, SWAT Medics, or Air 1.
+
+The final SELECT in the script verifies the 12 EMS sections and their publication status. The public handbook reads published sections from Supabase.

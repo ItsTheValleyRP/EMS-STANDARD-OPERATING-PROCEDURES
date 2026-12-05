@@ -120,14 +120,15 @@ returns text language sql stable security definer set search_path = public as $$
   select case when is_super_owner then 'owner' else role end from public.profiles where id = auth.uid() and active = true and (access_status = 'approved' or is_super_owner = true)
 $$;
 create or replace function public.can_manage_department(target uuid)
-returns boolean language sql stable security definer set search_path = public as $$
+returns boolean language sql stable security definer set search_path = public as $
   select exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and p.active = true
       and (p.is_super_owner = true or p.role in ('owner','admin')
         or (p.role in ('department_head','editor') and p.department_id = target))
+      and (p.access_status = 'approved' or p.is_super_owner = true)
   )
-$$;
+$;
 
 alter table public.departments enable row level security;
 alter table public.profiles enable row level security;
@@ -248,3 +249,13 @@ end; $$;
 drop trigger if exists sop_sections_revision on public.sop_sections;
 create trigger sop_sections_revision before update on public.sop_sections
 for each row execute function public.capture_sop_revision();
+-- Explicit API grants; row-level security above remains the authorization layer.
+grant usage on schema public to anon, authenticated;
+grant select on public.departments to anon, authenticated;
+grant insert, update, delete on public.departments to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select on public.sop_sections to anon, authenticated;
+grant insert, update, delete on public.sop_sections to authenticated;
+grant select on public.audit_log to authenticated;
+grant select, insert on public.sop_revisions to authenticated;
+

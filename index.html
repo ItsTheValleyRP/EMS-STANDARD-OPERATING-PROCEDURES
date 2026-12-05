@@ -45,6 +45,15 @@ async function loadCloudDepartment(slug){
     const {data:rows,error}=await client.from('sop_sections').select('section_number,title,content,sort_order').eq('department_id',dept.id).eq('published',true).order('sort_order').order('section_number');
     if(error)return false;
     data=(rows||[]).map(x=>({n:String(x.section_number),title:x.title,body:x.content}));
+    // Keep the public EMS handbook from looking empty while its approved wording is being prepared.
+    // These are display-only placeholders; they are not published policy and do not write to Supabase.
+    if(!data.length && slug==='ems'){
+      data=[
+        'General Regulations','Rank Structure & Hierarchy','Professional Conduct','On-Duty Regulations',
+        'Medical Operations','Radio Communications','Patrol & Deployment','Training & Certifications',
+        'Promotions & Evaluations','Disciplinary Procedures','Patient Rights & Medical Ethics','Administrative Procedures'
+      ].map((title,index)=>({n:String(index+1),title,body:'**DRAFT — NOT YET PUBLISHED**\n\nThis section is being prepared by EMS management. No approved procedure has been published here yet.'}));
+    }
     document.querySelector('.hero').style.display='';
     document.querySelector('.hero h1').innerHTML=esc(dept.name).toUpperCase()+'<br><span>STANDARD OPERATING PROCEDURES.</span>';
     document.querySelector('.hero p').textContent=dept.description||'Official department procedures and standards.';

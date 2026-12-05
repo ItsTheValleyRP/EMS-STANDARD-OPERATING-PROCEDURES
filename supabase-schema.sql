@@ -17,12 +17,15 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default '',
   email text not null default '',
-  role text not null default 'viewer' check (role in ('owner','admin','department_head','editor','viewer')),
+  role text not null default 'viewer' check (role in ('owner','admin','department_head','editor','viewer')),\n  access_status text not null default 'pending' check (access_status in ('pending','approved','denied')),\n  is_super_owner boolean not null default false,
   department_id uuid references public.departments(id) on delete set null,
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles add column if not exists access_status text not null default 'pending' check (access_status in ('pending','approved','denied'));
+alter table public.profiles add column if not exists is_super_owner boolean not null default false;
 
 create table if not exists public.sop_sections (
   id uuid primary key default gen_random_uuid(),
@@ -112,14 +115,14 @@ for each row execute function public.handle_new_user();
 
 create or replace function public.my_role()
 returns text language sql stable security definer set search_path = public as $$
-  select role from public.profiles where id = auth.uid() and active = true
+  select case when is_super_owner then 'owner' else role end from public.profiles where id = auth.uid() and active = true and (access_status = 'approved' or is_super_owner = true)
 $$;
 create or replace function public.can_manage_department(target uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and p.active = true
-      and (p.role in ('owner','admin')
+      and (p.is_super_owner = true or p.role in ('owner','admin')
         or (p.role in ('department_head','editor') and p.department_id = target))
   )
 $$;

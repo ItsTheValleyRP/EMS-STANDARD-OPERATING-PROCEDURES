@@ -36,7 +36,7 @@ create or replace function public.can_manage_department(target uuid)
 returns boolean
 language sql stable security definer
 set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and p.active = true
@@ -45,7 +45,7 @@ as $
         or (p.role in ('department_head','editor') and p.department_id = target))
       and (p.access_status = 'approved' or p.is_super_owner = true)
   );
-$;
+$$;
 
 -- The Super Owner is the only account allowed to approve or deny management access.
 create or replace function public.review_management_access(target_user uuid, decision text)

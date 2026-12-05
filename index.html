@@ -36,12 +36,23 @@ $('accountSignup').onclick=async()=>{const email=$('accountEmail').value.trim(),
 accountClient.auth.onAuthStateChange((_event,session)=>{$('accountOpen').textContent=session?'Account signed in':'Sign in'});
 (async()=>{const {data:{session}}=await accountClient.auth.getSession();if(session)$('accountOpen').textContent='Account signed in'})();
 
+function showEmsDraftFallback(){
+  const titles=['General Regulations','Rank Structure & Hierarchy','Professional Conduct','On-Duty Regulations','Medical Operations','Radio Communications','Patrol & Deployment','Training & Certifications','Promotions & Evaluations','Disciplinary Procedures','Patient Rights & Medical Ethics','Administrative Procedures'];
+  data=titles.map((title,index)=>({n:String(index+1),title,body:'**DRAFT — NOT YET PUBLISHED**\n\nThis section is a placeholder only. EMS management must add and publish the approved wording before it becomes official policy.'}));
+  document.querySelector('.hero').style.display='';
+  document.querySelector('.hero h1').innerHTML='VALLEY EMERGENCY MEDICAL SERVICES<br><span>STANDARD OPERATING PROCEDURES.</span>';
+  document.querySelector('.hero p').textContent='EMS handbook headings are being prepared. These placeholders are not approved procedures.';
+  document.querySelector('.hero .pills').innerHTML='<span class="pill"><b>DOCUMENT</b> · MASTER SOP</span><span class="pill"><b>DEPARTMENT</b> · EMS</span><span class="pill"><b>STATUS</b> · DRAFT HEADINGS</span>';
+  document.querySelector('.wrap').style.display='';
+  document.getElementById('deptPlaceholder').classList.remove('show');
+  $('search').value='';savedOnly=false;render();
+}
 async function loadCloudDepartment(slug){
-  if(!window.VALLEY_SUPABASE_URL||!window.VALLEY_SUPABASE_ANON_KEY||window.VALLEY_SUPABASE_URL.includes('PASTE_')||window.VALLEY_SUPABASE_ANON_KEY.includes('PASTE_')){document.querySelector('.wrap').style.display='none';document.getElementById('deptPlaceholder').classList.add('show');document.getElementById('deptMark').textContent='EMS';document.getElementById('deptTitle').textContent='Valley Emergency Medical Services';document.getElementById('deptDescription').textContent='The EMS handbook is being prepared. Approved SOP sections will appear here once the independent EMS database is connected.';return false;}
+  if(!window.VALLEY_SUPABASE_URL||!window.VALLEY_SUPABASE_ANON_KEY||window.VALLEY_SUPABASE_URL.includes('PASTE_')||window.VALLEY_SUPABASE_ANON_KEY.includes('PASTE_')){if(slug==='ems')showEmsDraftFallback();else{document.querySelector('.wrap').style.display='none';document.getElementById('deptPlaceholder').classList.add('show');}return false;}
   try{
     const client=window.supabase.createClient(window.VALLEY_SUPABASE_URL,window.VALLEY_SUPABASE_ANON_KEY);
     const {data:dept,error:de}=await client.from('departments').select('id,name,description,enabled').eq('slug',slug).single();
-    if(de||!dept||!dept.enabled)return false;
+    if(de||!dept||!dept.enabled){if(slug==='ems')showEmsDraftFallback();return false;}
     const {data:rows,error}=await client.from('sop_sections').select('section_number,title,content,sort_order').eq('department_id',dept.id).eq('published',true).order('sort_order').order('section_number');
     if(error)return false;
     data=(rows||[]).map(x=>({n:String(x.section_number),title:x.title,body:x.content}));
@@ -64,7 +75,7 @@ async function loadCloudDepartment(slug){
     if(!data.length){document.getElementById('deptMark').textContent=slug.toUpperCase();document.getElementById('deptTitle').textContent=dept.name;document.getElementById('deptDescription').textContent='No approved SOP sections have been published for this department yet.';}
     $('search').value='';savedOnly=false;render();
     return true;
-  }catch(err){console.warn('Could not load published SOPs from Supabase:',err);return false}
+  }catch(err){console.warn('Could not load published SOPs from Supabase:',err);if(slug==='ems')showEmsDraftFallback();return false}
 }
 const deptSlugMap={EMS:'ems',FTO:'fto',SWATMEDICS:'swat-medics',AIR1:'air1'};
 document.querySelector('.deptbar').addEventListener('click',async e=>{const tab=e.target.closest('[data-dept]');if(!tab)return;const slug=deptSlugMap[tab.dataset.dept];if(!slug)return;const loaded=await loadCloudDepartment(slug);if(!loaded){document.querySelector('.wrap').style.display='none';document.querySelector('.hero').style.display='none';document.getElementById('deptPlaceholder').classList.add('show');}});

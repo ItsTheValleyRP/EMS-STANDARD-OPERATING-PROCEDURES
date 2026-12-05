@@ -5,6 +5,10 @@ alter table public.profiles
   check (access_status in ('pending','approved','denied')),
   add column if not exists is_super_owner boolean not null default false;
 
+-- Ensure the browser client can read its profile; RLS still limits which rows are visible.
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
+
 -- Existing owner accounts remain approved; everyone else must be approved by Super Owner.
 update public.profiles
 set access_status = case when role = 'owner' then 'approved' else 'pending' end

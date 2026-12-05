@@ -90,3 +90,36 @@ for select using (public.is_super_owner());
 -- update public.profiles
 -- set role = 'owner', active = true, access_status = 'approved', is_super_owner = true
 -- where id = 'YOUR_AUTH_USER_UUID';
+
+
+-- Ensure the independent EMS department records exist.
+insert into public.departments(slug,name,description,sort_order,enabled) values
+ ('ems','Valley Emergency Medical Services','Department-wide rules, responsibilities, training standards, and operational procedures for EMS personnel.',1,true),
+ ('fto','Field Training Officers','EMS Field Training Officer standards, responsibilities, and training procedures.',2,true),
+ ('swat-medics','SWAT Medics','EMS SWAT Medic certification, selection, and operational standards.',3,true),
+ ('air1','Air 1','EMS Air 1 certification and operational standards.',4,true)
+on conflict (slug) do update set
+ name=excluded.name, description=excluded.description,
+ sort_order=excluded.sort_order, enabled=excluded.enabled;
+
+-- Ensure the 12 EMS section headings exist as unpublished drafts.
+insert into public.sop_sections
+  (department_id,section_number,title,content,sort_order,published)
+select d.id,v.section_number,v.title,'',v.sort_order,false
+from public.departments d
+cross join (values
+ ('1','General Regulations',1),
+ ('2','Rank Structure & Hierarchy',2),
+ ('3','Professional Conduct',3),
+ ('4','On-Duty Regulations',4),
+ ('5','Medical Operations',5),
+ ('6','Radio Communications',6),
+ ('7','Patrol & Deployment',7),
+ ('8','Training & Certifications',8),
+ ('9','Promotions & Evaluations',9),
+ ('10','Disciplinary Procedures',10),
+ ('11','Patient Rights & Medical Ethics',11),
+ ('12','Administrative Procedures',12)
+) as v(section_number,title,sort_order)
+where d.slug='ems'
+on conflict (department_id,section_number) do nothing;

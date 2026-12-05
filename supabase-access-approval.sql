@@ -27,10 +27,25 @@ returns text
 language sql stable security definer
 set search_path = public
 as $$
-  select role from public.profiles
+  select case when is_super_owner then 'owner' else role end from public.profiles
   where id = auth.uid() and active = true
     and (access_status = 'approved' or is_super_owner = true)
 $$;
+
+create or replace function public.can_manage_department(target uuid)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.active = true
+      and (p.is_super_owner = true
+        or p.role in ('owner','admin')
+        or (p.role in ('department_head','editor') and p.department_id = target))
+      and (p.access_status = 'approved' or p.is_super_owner = true)
+  );
+$;
 
 -- The Super Owner is the only account allowed to approve or deny management access.
 create or replace function public.review_management_access(target_user uuid, decision text)

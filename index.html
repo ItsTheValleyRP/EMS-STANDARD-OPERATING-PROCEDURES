@@ -37,7 +37,7 @@ accountClient.auth.onAuthStateChange((_event,session)=>{$('accountOpen').textCon
 (async()=>{const {data:{session}}=await accountClient.auth.getSession();if(session)$('accountOpen').textContent='Account signed in'})();
 
 async function loadCloudDepartment(slug){
-  if(!window.VALLEY_SUPABASE_URL||!window.VALLEY_SUPABASE_ANON_KEY||window.VALLEY_SUPABASE_URL.includes('PASTE_')||window.VALLEY_SUPABASE_ANON_KEY.includes('PASTE_'))return false;
+  if(!window.VALLEY_SUPABASE_URL||!window.VALLEY_SUPABASE_ANON_KEY||window.VALLEY_SUPABASE_URL.includes('PASTE_')||window.VALLEY_SUPABASE_ANON_KEY.includes('PASTE_')){document.querySelector('.wrap').style.display='none';document.getElementById('deptPlaceholder').classList.add('show');document.getElementById('deptMark').textContent='EMS';document.getElementById('deptTitle').textContent='Valley Emergency Medical Services';document.getElementById('deptDescription').textContent='The EMS handbook is being prepared. Approved SOP sections will appear here once the independent EMS database is connected.';return false;}
   try{
     const client=window.supabase.createClient(window.VALLEY_SUPABASE_URL,window.VALLEY_SUPABASE_ANON_KEY);
     const {data:dept,error:de}=await client.from('departments').select('id,name,description,enabled').eq('slug',slug).single();
@@ -58,7 +58,7 @@ async function loadCloudDepartment(slug){
   }catch(err){console.warn('Could not load published SOPs from Supabase:',err);return false}
 }
 const deptSlugMap={EMS:'ems',FTO:'fto',SWATMEDICS:'swat-medics',AIR1:'air1'};
-document.querySelector('.deptbar').addEventListener('click',async e=>{const tab=e.target.closest('[data-dept]');if(!tab)return;const slug=deptSlugMap[tab.dataset.dept];if(!slug)return;const loaded=await loadCloudDepartment(slug);if(!loaded&&tab.dataset.dept!=='EMS'){document.querySelector('.wrap').style.display='none';document.querySelector('.hero').style.display='none';document.getElementById('deptPlaceholder').classList.add('show');}});
+document.querySelector('.deptbar').addEventListener('click',async e=>{const tab=e.target.closest('[data-dept]');if(!tab)return;const slug=deptSlugMap[tab.dataset.dept];if(!slug)return;const loaded=await loadCloudDepartment(slug);if(!loaded){document.querySelector('.wrap').style.display='none';document.querySelector('.hero').style.display='none';document.getElementById('deptPlaceholder').classList.add('show');}});
 loadCloudDepartment('ems');
 
 if(location.hash)setTimeout(()=>document.querySelector(location.hash)?.scrollIntoView(),250);
